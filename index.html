@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DNA Sequence Toolkit</title>
+<style>
+:root{--bg:#f6f5fb;--card:#fff;--ink:#1b1a2e;--mute:#605e7a;--line:#dcdaf0;--acc:#4b3fd1;--acc2:#ebe9ff;--a:#2e9e5b;--t:#d1495b;--g:#d98e04;--c:#2f6fd0;--warn:#fff1cc;--wtx:#7a5200;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#13122a;--card:#1c1b3a;--ink:#ecebff;--mute:#a9a7cc;--line:#34325c;--acc:#9d93ff;--acc2:#2a2859;--a:#5fd18d;--t:#ff7f90;--g:#f2b53b;--c:#7fb0ff;--warn:#3d3213;--wtx:#f2c76a}}
+:root[data-theme="dark"]{--bg:#13122a;--card:#1c1b3a;--ink:#ecebff;--mute:#a9a7cc;--line:#34325c;--acc:#9d93ff;--acc2:#2a2859;--a:#5fd18d;--t:#ff7f90;--g:#f2b53b;--c:#7fb0ff;--warn:#3d3213;--wtx:#f2c76a}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 40px}
+header{padding:28px 0 16px}
+h1{font:800 clamp(28px,6vw,46px)/1.05 "Trebuchet MS",system-ui,sans-serif;margin:0;letter-spacing:-.5px}
+header p{color:var(--mute);margin:8px 0 0;max-width:40em}
+h2{font-size:19px;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+textarea,select,input{width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);padding:10px;font:inherit}
+textarea{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:14px;min-height:130px;resize:vertical;word-break:break-all}
+textarea[readonly]{min-height:80px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:1px}
+button{font:600 14px system-ui,sans-serif;border:0;border-radius:8px;padding:9px 14px;background:var(--acc);color:var(--bg);cursor:pointer}
+button.ghost{background:var(--acc2);color:var(--acc)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:6px}
+.stats div{background:var(--acc2);border-radius:10px;padding:10px}
+.stats b{display:block;font-size:24px;color:var(--acc)}
+.stats span{font-size:13px;color:var(--mute)}
+.comp{margin-top:12px}
+.comp div{display:flex;align-items:center;gap:8px;margin:4px 0;font-size:14px}
+.comp i{display:block;height:14px;border-radius:7px;min-width:2px}
+.comp em{font-style:normal;width:26px;font-weight:700}
+.row{display:grid;gap:10px;grid-template-columns:1fr}
+@media(min-width:700px){.row{grid-template-columns:1fr 1fr}}
+.lab{display:flex;justify-content:space-between;align-items:center;margin:10px 0 4px;font-weight:600;font-size:14px}
+.note{background:var(--warn);color:var(--wtx);border-radius:8px;padding:8px 12px;font-size:14px;margin-top:10px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+td.p{font-family:ui-monospace,Consolas,monospace;word-break:break-all;min-width:180px}
+.ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-bottom:8px}
+.ctrl label{font-size:13px;font-weight:600;display:block;margin-bottom:3px}
+.ctrl>div{width:140px}
+footer{color:var(--mute);font-size:13px;margin-top:20px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1>DNA Sequence Toolkit</h1>
+<p>Paste a DNA sequence (plain text or FASTA). Get GC content, reverse complement, transcription, protein translation and open reading frames. Everything runs in your browser; nothing is uploaded.</p>
+</header>
+
+<div class="card">
+<h2>Your sequence</h2>
+<textarea id="in" spellcheck="false" placeholder="Paste DNA here, for example ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAG"></textarea>
+<div class="bar">
+<button id="ex" class="ghost">Load example</button>
+<button id="clr" class="ghost">Clear</button>
+</div>
+<div id="warn"></div>
+</div>
+
+<div class="card" id="res" hidden>
+<h2>Composition and GC content</h2>
+<div class="stats" id="stats"></div>
+<div class="comp" id="comp"></div>
+</div>
+
+<div class="card" id="conv" hidden>
+<h2>Strand conversions</h2>
+<div class="row">
+<div><div class="lab"><span>Complement (3’ to 5’)</span><button class="ghost" data-c="o1">Copy</button></div><textarea id="o1" readonly></textarea></div>
+<div><div class="lab"><span>Reverse complement (5’ to 3’)</span><button class="ghost" data-c="o2">Copy</button></div><textarea id="o2" readonly></textarea></div>
+<div><div class="lab"><span>Transcription (mRNA from coding strand)</span><button class="ghost" data-c="o3">Copy</button></div><textarea id="o3" readonly></textarea></div>
+<div><div class="lab"><span>RNA from the template strand</span><button class="ghost" data-c="o4">Copy</button></div><textarea id="o4" readonly></textarea></div>
+</div>
+</div>
+
+<div class="card" id="tr" hidden>
+<h2>Translation to protein</h2>
+<div class="ctrl"><div><label for="fr">Reading frame</label>
+<select id="fr"><option value="0">Frame +1</option><option value="1">Frame +2</option><option value="2">Frame +3</option><option value="3">Frame −1</option><option value="4">Frame −2</option><option value="5">Frame −3</option></select></div></div>
+<div class="lab"><span>Protein (* means stop codon)</span><button class="ghost" data-c="prot">Copy</button></div>
+<textarea id="prot" readonly></textarea>
+</div>
+
+<div class="card" id="orfc" hidden>
+<h2>Open reading frames</h2>
+<p style="color:var(--mute);margin:0 0 8px;font-size:14px">Each ORF starts at ATG and ends at a stop codon. All six frames are searched.</p>
+<div class="ctrl"><div><label for="minl">Minimum length (amino acids)</label><input id="minl" type="number" min="1" value="30"></div></div>
+<div class="scroll"><table id="orfs"></table></div>
+</div>
+
+<footer>Standard genetic code. Ambiguous bases (N, R, Y and others) are kept, and codons containing them translate to X. This is a learning and quick-check tool, not for clinical use.</footer>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var B="TCAG",AA="FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG",CODON={};
+for(var i=0;i<4;i++)for(var j=0;j<4;j++)for(var k=0;k<4;k++)CODON[B[i]+B[j]+B[k]]=AA[i*16+j*4+k];
+var COMP={A:"T",T:"A",G:"C",C:"G",N:"N",R:"Y",Y:"R",K:"M",M:"K",S:"S",W:"W",B:"V",V:"B",D:"H",H:"D"};
+var seq="";
+var EX="ATGGCCATTGTAATGGGCCGCTGAAAGGGTGCCCGATAGTTAGCATGAAACGCATTAGCACCACCATTACCACCACCATCACCATTACCACAGGTAACGGTGCGGGCTGA";
+
+function clean(t){
+ var lines=t.split(/\r?\n/).filter(function(l){return l.trim()[0]!==">"}).join("");
+ var raw=lines.replace(/[\s\d]/g,"").toUpperCase();
+ var u=/U/.test(raw);raw=raw.replace(/U/g,"T");
+ var bad=raw.replace(/[ACGTNRYKMSWBDHV]/g,"");
+ return {s:raw.replace(/[^ACGTNRYKMSWBDHV]/g,""),bad:bad.length,u:u};
+}
+function rc(s){var o="";for(var i=s.length-1;i>=0;i--)o+=COMP[s[i]]||"N";return o}
+function comp(s){var o="";for(var i=0;i<s.length;i++)o+=COMP[s[i]]||"N";return o}
+function tr(s){var o="";for(var i=0;i+2<s.length;i+=3){o+=CODON[s.substr(i,3)]||"X"}return o}
+function frameSeq(f){return f<3?seq.slice(f):rc(seq).slice(f-3)}
+
+function findOrfs(min){
+ var L=seq.length,out=[],r=rc(seq);
+ [[seq,"+"],[r,"−"]].forEach(function(p,si){
+  var s=p[0];
+  for(var f=0;f<3;f++){
+   var i=f;
+   while(i+2<L){
+    if(s.substr(i,3)==="ATG"){
+     var j=i,prot="",done=false;
+     while(j+2<L){var a=CODON[s.substr(j,3)]||"X";if(a==="*"){done=true;break}prot+=a;j+=3}
+     var endNt=done?j+3:j;
+     var a1=i+1,b1=endNt;
+     if(si===1){var t=L-b1+1;b1=L-a1+1;a1=t}
+     if(prot.length>=min)out.push({strand:p[1],frame:f+1,start:a1,end:b1,aa:prot.length,prot:prot,partial:!done});
+     i=endNt;
+    }else i+=3;
+   }
+  }
+ });
+ out.sort(function(x,y){return y.aa-x.aa});
+ return out;
+}
+
+function renderOrfs(){
+ var min=Math.max(1,parseInt($("minl").value)||1),o=findOrfs(min);
+ var h="<tr><th>Strand</th><th>Frame</th><th>Start</th><th>End</th><th>Length (aa)</th><th>Protein</th></tr>";
+ if(!o.length)h+='<tr><td colspan="6">No ORFs of at least '+min+' amino acids found. Lower the minimum length to see shorter ones.</td></tr>';
+ o.slice(0,200).forEach(function(r){h+="<tr><td>"+r.strand+"</td><td>"+r.frame+"</td><td>"+r.start+"</td><td>"+r.end+"</td><td>"+r.aa+(r.partial?" (no stop)":"")+'</td><td class="p">'+r.prot+"</td></tr>"});
+ $("orfs").innerHTML=h;
+}
+function renderTr(){$("prot").value=tr(frameSeq(parseInt($("fr").value)))}
+
+function run(){
+ var c=clean($("in").value);seq=c.s;
+ var w="";
+ if(c.u)w+='<div class="note">RNA letters (U) were converted to T.</div>';
+ if(c.bad)w+='<div class="note">'+c.bad+' invalid character(s) were ignored.</div>';
+ $("warn").innerHTML=w;
+ var show=seq.length>0;
+ ["res","conv","tr","orfc"].forEach(function(i){$(i).hidden=!show});
+ if(!show)return;
+ var n={A:0,C:0,G:0,T:0},other=0;
+ for(var i=0;i<seq.length;i++){if(n[seq[i]]!==undefined)n[seq[i]]++;else other++}
+ var acgt=n.A+n.C+n.G+n.T,gc=acgt?(n.G+n.C)/acgt*100:0;
+ $("stats").innerHTML='<div><b>'+seq.length.toLocaleString()+'</b><span>length (bases)</span></div><div><b>'+gc.toFixed(1)+'%</b><span>GC content</span></div><div><b>'+(acgt?(100-gc).toFixed(1):"0.0")+'%</b><span>AT content</span></div>'+(other?'<div><b>'+other+'</b><span>ambiguous bases</span></div>':"");
+ var col={A:"--a",T:"--t",G:"--g",C:"--c"},h="";
+ ["A","T","G","C"].forEach(function(b){var p=seq.length?n[b]/seq.length*100:0;h+='<div><em>'+b+'</em><i style="width:'+Math.max(p*0.8,0.5)+'%;background:var('+col[b]+')"></i><span>'+n[b]+" ("+p.toFixed(1)+"%)</span></div>"});
+ $("comp").innerHTML=h;
+ $("o1").value=comp(seq);
+ $("o2").value=rc(seq);
+ $("o3").value=seq.replace(/T/g,"U");
+ $("o4").value=comp(seq).replace(/T/g,"U");
+ renderTr();renderOrfs();
+}
+
+$("in").addEventListener("input",run);
+$("fr").addEventListener("change",renderTr);
+$("minl").addEventListener("input",function(){if(seq)renderOrfs()});
+$("ex").addEventListener("click",function(){$("in").value=EX;run()});
+$("clr").addEventListener("click",function(){$("in").value="";run()});
+document.querySelectorAll("[data-c]").forEach(function(b){b.addEventListener("click",function(){
+ var v=$(b.getAttribute("data-c")).value,old=b.textContent;
+ var done=function(){b.textContent="Copied";setTimeout(function(){b.textContent=old},1200)};
+ try{navigator.clipboard.writeText(v).then(done,function(){$(b.getAttribute("data-c")).select();document.execCommand("copy");done()})}catch(e){$(b.getAttribute("data-c")).select();document.execCommand("copy");done()}
+})});
+run();
+</script>
+</body>
+</html>
